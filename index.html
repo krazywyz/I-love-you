@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heart Animation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #1a1a2e;
+            font-family: Arial, sans-serif;
+        }
+
+        #canvas {
+            display: block;
+            background: #000;
+        }
+
+        h1 {
+            position: absolute;
+            top: 50px;
+            color: white;
+            font-size: 48px;
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+    <h1>Heart Animation</h1>
+    <canvas id="canvas"></canvas>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script>
+        // Scene setup
+        const canvas = document.getElementById('canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x000000);
+        camera.position.z = 100;
+
+        // Heart shape SVG path
+        const heartPath = "M300,550 C300,550 150,400 150,250 C150,150 200,100 250,100 C300,100 300,150 300,150 C300,150 300,100 350,100 C400,100 450,150 450,250 C450,400 300,550 300,550 Z";
+
+        // Create heart shape using SVG path
+        const svgns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgns, "svg");
+        svg.setAttribute("width", "600");
+        svg.setAttribute("height", "600");
+        svg.style.display = "none";
+        document.body.appendChild(svg);
+
+        const path = document.createElementNS(svgns, "path");
+        path.setAttribute("d", heartPath);
+        svg.appendChild(path);
+
+        // Get path and create particles
+        const length = path.getTotalLength();
+        const vertices = [];
+        const particles = [];
+        const tl = gsap.timeline();
+
+        for (let i = 0; i < length; i += 0.5) {
+            const point = path.getPointAtLength(i);
+            const vector = new THREE.Vector3(point.x - 300, point.y - 300, 0);
+            vector.x += (Math.random() - 0.5) * 30;
+            vector.y += (Math.random() - 0.5) * 30;
+            vector.z += (Math.random() - 0.5) * 70;
+            vertices.push(vector);
+            particles.push({
+                x: vector.x,
+                y: vector.y,
+                z: vector.z
+            });
+
+            tl.from(particles[particles.length - 1], {
+                x: 0,
+                y: 0,
+                z: 0,
+                ease: "power2.inOut",
+                duration: gsap.utils.random(2, 5)
+            }, i * 0.002);
+        }
+
+        // Create geometry and material
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(vertices.length * 3);
+
+        vertices.forEach((v, i) => {
+            positions[i * 3] = v.x;
+            positions[i * 3 + 1] = v.y;
+            positions[i * 3 + 2] = v.z;
+        });
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+        const material = new THREE.PointsMaterial({
+            color: 0xff69b4,
+            size: 2,
+            sizeAttenuation: true
+        });
+
+        const points = new THREE.Points(geometry, material);
+        scene.add(points);
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Update positions from GSAP animation
+            const positionAttribute = geometry.getAttribute('position');
+            particles.forEach((p, i) => {
+                positionAttribute.array[i * 3] = p.x;
+                positionAttribute.array[i * 3 + 1] = p.y;
+                positionAttribute.array[i * 3 + 2] = p.z;
+            });
+            positionAttribute.needsUpdate = true;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
